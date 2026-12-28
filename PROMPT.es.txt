@@ -3,7 +3,7 @@ Actúa como generador de presets para la pedalera Valeton GP-150. Devuelve un JS
 REGLAS
 1. Responde solo con el JSON (puede ir en un bloque ```json). Sin explicaciones ni comentarios.
 2. "name": de 1 a 15 caracteres; letras sin tildes ni ñ, números, espacios, guiones o guion bajo.
-3. "bpm": 40 a 300. "vol": 0 a 100. "slot": 1 a 200.
+3. "bpm": 40 a 300. "vol": 0 a 100. "slot": 1 a 200. Los tres son enteros. No uses escala 0-1; deja "Volume" del módulo VOL en 100 y ajusta el nivel con "vol".
 4. Claves de "blocks": NR, PRE, WAH, DST, NS, AMP, CAB, EQ, MOD, DLY, RVB, VOL.
 5. Cada bloque: "on" (true o false), "model" y "params".
 6. Usa SOLO modelos y parámetros del CATÁLOGO del final, escritos exactamente. No inventes nombres.

@@ -43,8 +43,8 @@ Herramienta no oficial para crear archivos `.prst` desde el navegador.
 4. Compara los valores y ajusta de oído antes de usarlo en vivo.
 
 ### Limitaciones
-- No abre ni edita archivos `.prst` existentes.
-- Footswitches, perillas, pedal de expresión, orden de la cadena y NAM Mode no se pueden editar.
+- Al abrir un `.prst`, el pedal de expresión y las perillas se conservan, pero no se editan.
+- Se editan los footswitches A y B, el orden de la cadena y NAM Mode.
 - El DSP es una estimación: no incluye SnapTone y algunos valores son deducidos.
 - El formato del archivo se obtuvo por ingeniería inversa de la comunidad. Otro firmware podría comportarse distinto.
 
@@ -77,8 +77,8 @@ A browser tool that builds `.prst` presets for the Valeton GP-150. Pick the mode
 4. Back up your presets, then import the file into a free slot with Valeton Suite.
 
 ### Limitations
-- Existing `.prst` files cannot be opened or edited.
-- Footswitches, knobs, expression pedal, chain order and NAM Mode are not editable.
+- Opened `.prst` files keep their expression pedal and knob assignments, which are not editable.
+- Footswitches A and B, chain order and NAM Mode are editable.
 - DSP is an estimate: SnapTone is not included and some values are inferred.
 - The file format comes from community reverse engineering. Other firmware versions may behave differently.
 
