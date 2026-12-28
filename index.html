@@ -240,7 +240,8 @@ footer li{margin:.28rem 0}
 .mod .t{display:flex;gap:.55rem;align-items:center;font-size:1rem;color:var(--ink)}.mod>select{margin-top:.55rem}.mod .row label{flex:1 1 130px}.mod input[type=checkbox]{width:18px;height:18px;accent-color:var(--c)}
 [data-m=NR]{--c:var(--m-nr)}[data-m=PRE]{--c:var(--m-pre)}[data-m=WAH]{--c:var(--m-wah)}[data-m=DST]{--c:var(--m-dst)}[data-m=NS]{--c:var(--m-ns)}[data-m=AMP]{--c:var(--m-amp)}[data-m=CAB]{--c:var(--m-cab)}[data-m=EQ]{--c:var(--m-eq)}[data-m=MOD]{--c:var(--m-mod)}[data-m=DLY]{--c:var(--m-dly)}[data-m=RVB]{--c:var(--m-rvb)}[data-m=VOL]{--c:var(--m-vol)}
 .msg:not(:empty){display:block;margin-top:.7rem}#dsp{position:sticky;top:var(--nav-h);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:.5rem .8rem;font-weight:700;margin:.85rem 0}#dsp.over{background:#b91c1c;color:#fff}
-#advbody label{display:inline-flex;gap:.3rem;align-items:center;margin:0}#advbody button{margin-left:.4rem;cursor:pointer}#advbody select{width:auto}#adv{margin-top:.85rem}.chip{cursor:pointer}
+#adv{margin-top:.85rem;scroll-margin-top:calc(var(--nav-h) + 10px)}#advbody h3{font-size:1.3rem;margin-bottom:.7rem}#advbody .fsbox{margin-bottom:.7rem}#advbody .orderlist{max-height:362px;margin-bottom:.7rem}#advbody .oi{padding:.45rem .6rem;font-size:.92rem}#advbody .oi button{width:28px;height:28px}#advbody>.card>.btn{width:100%}#advbody .warn{color:var(--warn);font-size:.85rem;margin:.5rem 0}#advbody .tag{padding:.35rem .65rem}
+.chip{cursor:pointer}
 </style>
 </head>
 <body>
@@ -278,7 +279,7 @@ footer li{margin:.28rem 0}
 <div><label for="vol">Volumen (0–100)</label><input id="vol" type="number" min="0" max="100" value="75"></div>
 <div><label for="slot">Slot (1–200)</label><input id="slot" type="number" min="1" max="200" value="120"></div></div></div>
 <p id="dsp" role="status"></p><div class="chainbar" id="chainbar"></div><div id="chain"></div>
-<details id="adv"><summary>Footswitches, cadena y NAM Mode</summary><div id="advbody"></div></details>
+<div id="adv"><div id="advbody" class="route"></div></div>
 <div class="row" style="margin-top:1rem"><button class="btn primary" id="dl">Descargar preset (.prst)</button><button class="btn danger" id="reset">Nuevo preset</button></div>
 <p class="msg" id="msg" role="status"></p></section></div></div>
 <div class="tabpanel" id="tab-docs">
@@ -392,14 +393,24 @@ function dsp(){
  $('dsp').className=t>100?'over':'';window.paint&&paint()}
 document.addEventListener('change',dsp);
 const NAMES=Object.keys(REC).sort((x,y)=>REC[x]-REC[y]);
-const extras=()=>({base:null,chain:[...ORDER],fs:{A:['DST'],B:['DLY']},nam:0});
+const extras=()=>({base:null,chain:[...ORDER],fs:{A:['DST'],B:['DLY'],C:[]},nam:0});
 Object.assign(preset,extras());
 function adv(){
- const foot=f=>el('div',{className:'row'},el('b',{},'FS '+f),...ORDER.map(m=>{const c=el('input',{type:'checkbox',checked:preset.fs[f].includes(m),onchange:()=>{preset.fs[f]=c.checked?[...preset.fs[f],m]:preset.fs[f].filter(x=>x!==m)}});return el('label',{},c,m)}));
+ const box=(f,help)=>el('div',{className:'fsbox'},el('h4',{},el('i',{}),'FS '+f),el('small',{},help),el('div',{className:'tags'},...ORDER.map(m=>{
+  const t=el('button',{type:'button',className:'tag',textContent:m});t.dataset.m=m;t.setAttribute('aria-pressed',preset.fs[f].includes(m));
+  t.onclick=()=>{const on=!preset.fs[f].includes(m);preset.fs[f]=on?[...preset.fs[f],m]:preset.fs[f].filter(x=>x!==m);t.setAttribute('aria-pressed',on)};return t})));
+ const top=document.querySelector('#advbody .orderlist')?.scrollTop||0;
  const move=(i,d)=>{const c=preset.chain;[c[i],c[i+d]]=[c[i+d],c[i]];adv()};
- const order=el('ol',{},...preset.chain.map((m,i)=>el('li',{},TIT[m],el('button',{type:'button',textContent:'↑',ariaLabel:'Subir '+TIT[m],disabled:i===0,onclick:()=>move(i,-1)}),el('button',{type:'button',textContent:'↓',ariaLabel:'Bajar '+TIT[m],disabled:i===preset.chain.length-1,onclick:()=>move(i,1)}))));
- const nam=el('select',{onchange:()=>{preset.nam=Number(nam.value)}},el('option',{value:0},'SnapTone (N→S)'),el('option',{value:1},'NAM (A2 Lite)'));nam.value=preset.nam;
- $('advbody').replaceChildren(foot('A'),foot('B'),el('b',{},'Orden de la cadena'),order,el('div',{className:'row'},el('label',{},'NAM Mode',nam)))}
+ const arrow=(m,i,d,dis)=>el('button',{type:'button',textContent:d<0?'▲':'▼',ariaLabel:(d<0?'Subir ':'Bajar ')+TIT[m],disabled:dis,onclick:()=>move(i,d)});
+ const list=el('div',{className:'orderlist'},...preset.chain.map((m,i)=>{const r=el('div',{className:'oi'},el('span',{className:'num'},String(i+1).padStart(2,'0')),el('span',{className:'nm'},TIT[m]),arrow(m,i,-1,i===0),arrow(m,i,1,i===preset.chain.length-1));r.dataset.m=m;return r}));
+ const nam=el('select',{id:'nam',onchange:()=>{preset.nam=Number(nam.value)}},el('option',{value:0},'SnapTone (N→S)'),el('option',{value:1},'NAM (A2 Lite)'));nam.value=preset.nam;
+ $('advbody').replaceChildren(
+  el('div',{className:'card'},el('h3',{},'Footswitches'),box('A','Alterna los módulos marcados'),box('B','Alterna los módulos marcados'),box('C','Solo GP-180 (sin probar)')),
+  el('div',{className:'card'},el('h3',{},'Orden de la cadena'),list,
+   el('button',{type:'button',className:'btn',textContent:'Restaurar orden de fábrica',onclick:()=>{preset.chain=[...ORDER];adv();paint()}}),
+   el('p',{className:'warn',role:'status'},preset.chain[0]==='NR'?'':'Aviso sin confirmar: mover el Gate del primer lugar podría dejar el preset sin sonido. Pruébalo en un slot libre.'),
+   el('label',{htmlFor:'nam'},'NAM Mode'),nam));
+ list.scrollTop=top}
 function openPrst(b){
  if(b.length!==1128||[0x11,0x30,0x64,0x04].some((x,i)=>b[i]!==x)||b[8]!==0x10||b[9]!==0x30)throw new Error('No es un preset .prst de GP-150 (deben ser 1128 bytes).');
  const v=new DataView(b.buffer),order=[...b.subarray(0x78,0x84)];
@@ -413,7 +424,7 @@ function openPrst(b){
  for(const m of unknown)if(!CAT[m].some(c=>c.c===blocks[m].a.c))CAT[m].push(blocks[m].a);
  const mask=o=>NAMES.filter((m,i)=>v.getUint32(o,true)>>i&1);
  let name='';for(let i=0x2c;i<0x2c+72&&b[i];i++)name+=String.fromCharCode(b[i]);
- Object.assign(preset,{blocks,base:b.slice(),chain:order.map(i=>NAMES[i]),fs:{A:mask(0x448),B:mask(0x44c)},nam:v.getUint16(0x2a,true)?1:0});
+ Object.assign(preset,{blocks,base:b.slice(),chain:order.map(i=>NAMES[i]),fs:{A:mask(0x448),B:mask(0x44c),C:mask(0x450)},nam:v.getUint16(0x2a,true)?1:0});
  $('name').value=name;$('bpm').value=v.getUint16(0x24,true);$('vol').value=v.getUint16(0x26,true);$('slot').value=v.getUint32(4,true)+1;
  render();return unknown}
 function el(t,props,...kids){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e}
@@ -444,7 +455,7 @@ function build(){
  let mask=0;for(let i=0;i<12;i++)if(b[0x84+i*68]===1)mask|=1<<i;
  v.setUint32(0x444,mask,true);
  b.set(preset.chain.map(m=>REC[m]),0x78);v.setUint16(0x2a,preset.nam,true);
- const bits=a=>a.reduce((x,m)=>x|1<<REC[m],0);v.setUint32(0x448,bits(preset.fs.A),true);v.setUint32(0x44c,bits(preset.fs.B),true);
+ const bits=a=>a.reduce((x,m)=>x|1<<REC[m],0);v.setUint32(0x448,bits(preset.fs.A),true);v.setUint32(0x44c,bits(preset.fs.B),true);v.setUint32(0x450,bits(preset.fs.C),true);
  if(!preset.base||b.some((x,i)=>i>=0x10&&x!==preset.base[i]))v.setUint16(0x0e,0,true);
  return{bytes:b,file:Math.round(slot)+'-'+name.replace(/[^A-Za-z0-9]+/g,'_')+'.prst'}}
 $('dl').onclick=()=>{
@@ -485,7 +496,7 @@ function importPreset(text){
   next[m]={a,on:on&&(m==='VOL'||a.n!=='Ninguno'),p}}
  const x0=extras(),mods=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(m=>ORDER.includes(m));
  if(d.chain!==undefined){if(mods(d.chain)&&d.chain.length===12)x0.chain=[...d.chain];else err.push('chain: debe tener los 12 módulos sin repetir')}
- if(d.fs!==undefined)for(const f of ['A','B']){const a=d.fs&&d.fs[f];if(a===undefined)continue;if(mods(a))x0.fs[f]=[...a];else err.push('fs.'+f+': lista de módulos sin repetir')}
+ if(d.fs!==undefined)for(const f of ['A','B','C']){const a=d.fs&&d.fs[f];if(a===undefined)continue;if(mods(a))x0.fs[f]=[...a];else err.push('fs.'+f+': lista de módulos sin repetir')}
  if(d.namMode!==undefined){if(d.namMode===0||d.namMode===1)x0.nam=d.namMode;else err.push('namMode: 0 o 1')}
  if(err.length)throw new Error(err.join(' · '));
  Object.assign(preset,{chain:x0.chain,fs:x0.fs,nam:x0.nam});
