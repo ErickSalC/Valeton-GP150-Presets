@@ -25,6 +25,7 @@ section label.t{flex-direction:row;gap:.5rem;color:var(--ink);font-weight:600}se
 .row button+button,#exp{background:var(--line);color:var(--ink)}footer{font-size:.85rem;color:var(--mut);margin-top:2rem}footer a{color:inherit}
 #imsg{font-weight:600;overflow-wrap:anywhere}
 #dsp{position:sticky;top:0;z-index:2;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.5rem .8rem;font-weight:600}#dsp.over{background:#b91c1c;color:#fff}
+#adv{margin:1rem 0}#adv summary{cursor:pointer;font-weight:600}#adv label{flex-direction:row;gap:.3rem;align-items:center}#adv label input{width:auto}#adv ol button{padding:0 .6rem;margin-left:.4rem}
 </style>
 </head>
 <body>
@@ -32,12 +33,15 @@ section label.t{flex-direction:row;gap:.5rem;color:var(--ink);font-weight:600}se
 <h1>Generador de presets GP-150</h1>
 <p>Activa los módulos, elige el modelo, pon los valores y descarga el <b>.prst</b>.</p>
 <div class="row"><label class="w">Nombre (máx. 15)<input id="name" maxlength="15" value="Mi preset"></label><label>BPM<input id="bpm" type="number" min="40" max="300" value="120"></label><label>Volumen<input id="vol" type="number" min="0" max="100" value="75"></label><label>Slot (1-200)<input id="slot" type="number" min="1" max="200" value="120"></label></div>
+<div class="row"><button id="open">Abrir .prst</button><input id="file" type="file" accept=".prst" hidden></div>
+<p id="fmsg" role="status"></p>
 <h2>Importar preset (JSON)</h2>
 <textarea id="json" rows="8" style="width:100%;font:13px monospace;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:.5rem" placeholder='{"name":"Mi tono","bpm":120,"vol":75,"slot":120,"blocks":{...}}'></textarea>
 <div class="row"><button id="imp">Validar y cargar</button><button id="copy">Copiar catálogo para IA</button><button id="exp">Exportar JSON</button><button id="reset">Nuevo preset (borrar)</button></div>
 <p id="imsg" role="status"></p>
 <p id="dsp" role="status"></p>
 <div id="chain"></div>
+<details id="adv"><summary>Footswitches, cadena y NAM Mode</summary><div id="advbody"></div></details>
 <div class="row"><button id="dl">Descargar preset (.prst)</button><span id="msg"></span></div>
 <footer>Herramienta no oficial, sin relación con Valeton. Respalda tus presets antes de importar. Catálogo de <a href="https://github.com/majabojarska/Valeton-GP180-Rev-Eng">Valeton-GP180-Rev-Eng</a> vía <a href="https://github.com/grzmol/VLTN-Tone-Studio">VLTN Tone Studio</a>. Licencia <a href="LICENSE">GPL-3.0</a>, sin garantía.</footer>
 </main>
@@ -59,8 +63,35 @@ function dsp(){
  $('dsp').textContent='DSP estimado: '+t+'%'+(ns?' + SnapTone (sin dato)':'')+(t>100?'. Supera el límite: quita un módulo.':'');
  $('dsp').className=t>100?'over':''}
 document.addEventListener('change',dsp);
+const NAMES=Object.keys(REC).sort((x,y)=>REC[x]-REC[y]);
+const extras=()=>({base:null,chain:[...ORDER],fs:{A:['DST'],B:['DLY']},nam:0});
+Object.assign(preset,extras());
+function adv(){
+ const foot=f=>el('div',{className:'row'},el('b',{},'FS '+f),...ORDER.map(m=>{const c=el('input',{type:'checkbox',checked:preset.fs[f].includes(m),onchange:()=>{preset.fs[f]=c.checked?[...preset.fs[f],m]:preset.fs[f].filter(x=>x!==m)}});return el('label',{},c,m)}));
+ const move=(i,d)=>{const c=preset.chain;[c[i],c[i+d]]=[c[i+d],c[i]];adv()};
+ const order=el('ol',{},...preset.chain.map((m,i)=>el('li',{},TIT[m],el('button',{type:'button',textContent:'↑',ariaLabel:'Subir '+TIT[m],disabled:i===0,onclick:()=>move(i,-1)}),el('button',{type:'button',textContent:'↓',ariaLabel:'Bajar '+TIT[m],disabled:i===preset.chain.length-1,onclick:()=>move(i,1)}))));
+ const nam=el('select',{onchange:()=>{preset.nam=Number(nam.value)}},el('option',{value:0},'SnapTone (N→S)'),el('option',{value:1},'NAM (A2 Lite)'));nam.value=preset.nam;
+ $('advbody').replaceChildren(foot('A'),foot('B'),el('b',{},'Orden de la cadena'),order,el('div',{className:'row'},el('label',{},'NAM Mode',nam)))}
+function openPrst(b){
+ if(b.length!==1128||[0x11,0x30,0x64,0x04].some((x,i)=>b[i]!==x)||b[8]!==0x10||b[9]!==0x30)throw new Error('No es un preset .prst de GP-150 (deben ser 1128 bytes).');
+ const v=new DataView(b.buffer),order=[...b.subarray(0x78,0x84)];
+ if(new Set(order).size!==12||order.some(i=>i>11))throw new Error('El orden de la cadena del archivo no es válido.');
+ const blocks={},unknown=[];
+ for(const [m,r] of Object.entries(REC)){const o=0x84+r*68,id=v.getUint32(o+4,true),raw=b.slice(o,o+68);
+  let a=CAT[m].find(c=>c.c===id);
+  if(!a){a={n:'Desconocido (0x'+id.toString(16)+')',c:id,k:[]};unknown.push(m)}
+  const x={a,on:b[o]===1,raw,p:{}};for(const k of a.k)x.p[k.n]=Math.round(v.getFloat32(o+8+4*k.id,true)*1e4)/1e4;
+  blocks[m]=x}
+ for(const m of unknown)if(!CAT[m].some(c=>c.c===blocks[m].a.c))CAT[m].push(blocks[m].a);
+ const mask=o=>NAMES.filter((m,i)=>v.getUint32(o,true)>>i&1);
+ let name='';for(let i=0x2c;i<0x2c+72&&b[i];i++)name+=String.fromCharCode(b[i]);
+ Object.assign(preset,{blocks,base:b.slice(),chain:order.map(i=>NAMES[i]),fs:{A:mask(0x448),B:mask(0x44c)},nam:v.getUint16(0x2a,true)?1:0});
+ $('name').value=name;$('bpm').value=v.getUint16(0x24,true);$('vol').value=v.getUint16(0x26,true);$('slot').value=v.getUint32(4,true)+1;
+ render();return unknown}
 function el(t,props,...kids){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e}
+const rng=(k,synced)=>synced&&(k.n==='Time'||k.n==='Rate')?{n:k.n,min:0,max:20,d:k.d}:k;
 function control(b,k){
+ k=rng(k,b.p.Sync===1);
  if(k.l){const s=el('select',{onchange:()=>{b.p[k.n]=Number(s.value)}},...k.l.map((t,i)=>el('option',{value:k.min+i},t)));s.value=b.p[k.n];return el('label',{},k.n,s)}
  const i=el('input',{type:'number',value:b.p[k.n],min:k.min,max:k.max,step:'any',onchange:()=>{b.p[k.n]=num(i.value,k);i.value=b.p[k.n]}});
  return el('label',{},k.n+' ('+k.min+' a '+k.max+')',i)}
@@ -69,19 +100,24 @@ function render(){
   const fill=()=>{s.className=b.on?'':'off';row.hidden=!b.on;row.replaceChildren(...b.a.k.map(k=>control(b,k)))};
   const c=el('input',{type:'checkbox',checked:b.on,onchange:()=>{b.on=c.checked&&b.a.c!==NONE||m==='VOL'&&c.checked;c.checked=b.on;fill()}});
   const sel=el('select',{ariaLabel:'Modelo de '+TIT[m],onchange:()=>{b.a=CAT[m][sel.value];b.p=defaults(b.a);b.on=c.checked=b.a.n!=='Ninguno';fill()}},...CAT[m].map((a,i)=>el('option',{value:i},a.n+(DSP[m]&&a.c!==NONE?' · '+DSP[m][a.n]+'%':''))));
-  s.append(el('label',{className:'t'},c,TIT[m]+' ('+(m==='VOL'?1:CAT[m].length-1)+')'),sel,row);sel.value=CAT[m].indexOf(b.a);fill();return s}));dsp()}
+  s.append(el('label',{className:'t'},c,TIT[m]+' ('+(m==='VOL'?1:CAT[m].length-1)+')'),sel,row);sel.value=CAT[m].indexOf(b.a);fill();return s}));adv();dsp()}
 function build(){
- const b=Uint8Array.from(atob(TPL),c=>c.charCodeAt(0)),v=new DataView(b.buffer);
+ const b=preset.base?preset.base.slice():Uint8Array.from(atob(TPL),c=>c.charCodeAt(0)),v=new DataView(b.buffer);
  const slot=num($('slot').value,{min:1,max:200,d:120}),name=$('name').value.replace(/[^\x20-\x7e]/g,'').slice(0,15)||'Preset';
- v.setUint32(4,Math.round(slot)-1,true);v.setUint16(0x0e,0,true);
+ v.setUint32(4,Math.round(slot)-1,true);
  v.setUint16(0x24,Math.round(num($('bpm').value,{min:40,max:300,d:120})),true);
  v.setUint16(0x26,Math.round(num($('vol').value,{min:0,max:100,d:75})),true);
  b.fill(0,0x2c,0x2c+72);for(let i=0;i<name.length;i++)b[0x2c+i]=name.charCodeAt(i);
- for(const [m,r] of Object.entries(REC)){const o=0x84+r*68,x=preset.blocks[m];b.fill(0,o,o+68);
+ for(const [m,r] of Object.entries(REC)){const o=0x84+r*68,x=preset.blocks[m];
+  if(x&&x.raw&&new DataView(x.raw.buffer).getUint32(4,true)===x.a.c){b.set(x.raw,o);b[o]=x.on?1:0;for(const k of x.a.k)v.setFloat32(o+8+4*k.id,x.p[k.n],true);continue}
+  b.fill(0,o,o+68);
   if(!x){v.setUint32(o+4,NONE,true);v.setFloat32(o+8,100,true);continue}
   b[o]=x.on?1:0;v.setUint32(o+4,x.a.c,true);if(!x.a.k.length)v.setFloat32(o+8,100,true);for(const k of x.a.k)v.setFloat32(o+8+4*k.id,x.p[k.n],true)}
  let mask=0;for(let i=0;i<12;i++)if(b[0x84+i*68]===1)mask|=1<<i;
  v.setUint32(0x444,mask,true);
+ b.set(preset.chain.map(m=>REC[m]),0x78);v.setUint16(0x2a,preset.nam,true);
+ const bits=a=>a.reduce((x,m)=>x|1<<REC[m],0);v.setUint32(0x448,bits(preset.fs.A),true);v.setUint32(0x44c,bits(preset.fs.B),true);
+ if(!preset.base||b.some((x,i)=>i>=0x10&&x!==preset.base[i]))v.setUint16(0x0e,0,true);
  return{bytes:b,file:Math.round(slot)+'-'+name.replace(/[^A-Za-z0-9]+/g,'_')+'.prst'}}
 $('dl').onclick=()=>{
  const f=build(),url=URL.createObjectURL(new Blob([f.bytes],{type:'application/octet-stream'}));
@@ -90,10 +126,10 @@ $('dl').onclick=()=>{
 $('reset').onclick=()=>{
  if(!confirm('¿Borrar el preset actual y empezar de nuevo?'))return;
  for(const m of ORDER)preset.blocks[m]={a:CAT[m][0],on:m==='VOL',p:defaults(CAT[m][0])};
- $('name').value='Mi preset';$('bpm').value=120;$('vol').value=75;$('slot').value=120;$('json').value=$('imsg').textContent=$('msg').textContent='';render()};
+ Object.assign(preset,extras());$('fmsg').textContent='';$('name').value='Mi preset';$('bpm').value=120;$('vol').value=75;$('slot').value=120;$('json').value=$('imsg').textContent=$('msg').textContent='';render()};
 $('exp').onclick=()=>{
  const blocks={};for(const m of ORDER){const b=preset.blocks[m];if(b.a.c!==NONE||m==='VOL')blocks[m]={on:b.on,model:b.a.n,params:b.p}}
- $('json').value=JSON.stringify({name:$('name').value,bpm:Number($('bpm').value),vol:Number($('vol').value),slot:Number($('slot').value),blocks},null,1);
+ $('json').value=JSON.stringify({name:$('name').value,bpm:Number($('bpm').value),vol:Number($('vol').value),slot:Number($('slot').value),chain:preset.chain,fs:preset.fs,namMode:preset.nam,blocks},null,1);
  $('imsg').textContent='JSON en el cuadro: cópialo y guárdalo como respaldo.'};
 function importPreset(text){
  const d=JSON.parse(text.replace(/^\s*```(json)?|```\s*$/g,'')),err=[];
@@ -102,6 +138,9 @@ function importPreset(text){
  const range=(v,min,max,what)=>{if(typeof v!=='number'||!(v>=min&&v<=max))err.push(what+': '+JSON.stringify(v)+' (rango '+min+' a '+max+')')};
  if(typeof d.name!=='string'||!/^[\x20-\x7e]{1,15}$/.test(d.name))err.push('name: de 1 a 15 caracteres, sin tildes ni ñ');
  range(d.bpm,40,300,'bpm');range(d.vol,0,100,'vol');if(d.slot!==undefined)range(d.slot,1,200,'slot');
+ const scale=(v,what)=>{if(v>0&&v<1)err.push(what+': '+v+' parece estar en escala 0-1. Aquí se usa 0-100 (¿quisiste poner '+Math.round(v*100)+'?)')};
+ scale(d.vol,'vol');
+ for(const n of ['bpm','vol','slot'])if(typeof d[n]==='number'&&d[n]>=1&&!Number.isInteger(d[n]))err.push(n+': debe ser un número entero');
  for(const m of Object.keys(d.blocks))if(!ORDER.includes(m))err.push('Módulo desconocido: '+m);
  const next={};
  for(const m of ORDER){const x=d.blocks[m];
@@ -114,12 +153,22 @@ function importPreset(text){
   const p=defaults(a);
   for(const [n,v] of Object.entries(x.params||{})){const k=a.k.find(c=>c.n===n);
    if(!k){err.push(m+' ('+a.n+'): no existe el parámetro "'+n+'"');continue}
-   range(v,k.min,k.max,m+' '+n);if(k.l&&!Number.isInteger(v))err.push(m+' '+n+': debe ser un número entero');p[n]=v}
+   const r=rng(k,x.params.Sync===1);range(v,r.min,r.max,m+' '+n);if(r.min>=0&&r.max>=100)scale(v,m+' '+n);if(k.l&&!Number.isInteger(v))err.push(m+' '+n+': debe ser un número entero');p[n]=v}
   next[m]={a,on:on&&(m==='VOL'||a.n!=='Ninguno'),p}}
+ const x0=extras(),mods=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(m=>ORDER.includes(m));
+ if(d.chain!==undefined){if(mods(d.chain)&&d.chain.length===12)x0.chain=[...d.chain];else err.push('chain: debe tener los 12 módulos sin repetir')}
+ if(d.fs!==undefined)for(const f of ['A','B']){const a=d.fs&&d.fs[f];if(a===undefined)continue;if(mods(a))x0.fs[f]=[...a];else err.push('fs.'+f+': lista de módulos sin repetir')}
+ if(d.namMode!==undefined){if(d.namMode===0||d.namMode===1)x0.nam=d.namMode;else err.push('namMode: 0 o 1')}
  if(err.length)throw new Error(err.join(' · '));
+ Object.assign(preset,{chain:x0.chain,fs:x0.fs,nam:x0.nam});
  preset.blocks=next;$('name').value=d.name;$('bpm').value=d.bpm;$('vol').value=d.vol;if(d.slot!==undefined)$('slot').value=d.slot;
  render()}
-const catalogText=()=>'Genera un preset para la Valeton GP-150. Responde SOLO con JSON:\n{"name":"máx 15, sin tildes","bpm":120,"vol":75,"slot":120,"blocks":{"AMP":{"on":true,"model":"nombre exacto","params":{"Gain":50}}}}\nUsa solo estos módulos, modelos y parámetros (rango). Con Sync 0, Time del delay va en ms.\n'+ORDER.map(m=>m+': '+CAT[m].map(a=>a.n+' ('+a.k.map(k=>k.n+' '+k.min+'..'+k.max+(k.l?' = '+k.l.join('/'):'')).join(', ')+')').join('; ')).join('\n');
+const catalogText=()=>'Genera un preset para la Valeton GP-150. Responde SOLO con JSON:\n{"name":"máx 15, sin tildes","bpm":120,"vol":75,"slot":120,"blocks":{"AMP":{"on":true,"model":"nombre exacto","params":{"Gain":50}}}}\nUsa la escala indicada (no 0-1). El volumen del preset se ajusta con vol (entero); deja Volume del módulo VOL en 100.\\nUsa solo estos módulos, modelos y parámetros (rango). Con Sync 0, Time del delay va en ms.\n'+ORDER.map(m=>m+': '+CAT[m].map(a=>a.n+' ('+a.k.map(k=>k.n+' '+k.min+'..'+k.max+(k.l?' = '+k.l.join('/'):'')).join(', ')+')').join('; ')).join('\n');
+$('open').onclick=()=>$('file').click();
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;
+ try{const u=openPrst(new Uint8Array(await f.arrayBuffer()));$('fmsg').textContent='Abierto: '+f.name+'. El pedal de expresión y las perillas se conservan.'+(u.length?' Modelos no reconocidos (se conservan): '+u.join(', '):'')}
+ catch(e){$('fmsg').textContent='No se pudo abrir. '+e.message}
+ $('file').value=''};
 $('imp').onclick=()=>{try{importPreset($('json').value);$('imsg').textContent='Preset cargado. Revisa los valores y descarga.'}catch(e){$('imsg').textContent='No se cargó nada. '+e.message}};
 $('copy').onclick=async()=>{const t=catalogText();try{await navigator.clipboard.writeText(t);$('imsg').textContent='Catálogo copiado. Pégalo a la IA junto con el tono que quieres.'}catch(e){$('json').value=t;$('json').select();$('imsg').textContent='No pude copiar automáticamente: copia el texto seleccionado del cuadro.'}};
 render();
