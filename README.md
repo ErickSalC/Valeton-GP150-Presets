@@ -1,20 +1,81 @@
-# 🎸 Generador de presets para Valeton GP-150
+# 🎸 Valeton GP-150 Preset Generator · Generador de presets
 
+Create `.prst` files in your browser, nothing to install.
 Crea archivos `.prst` desde el navegador, sin instalar nada.
 
-**▶ Abrir la herramienta:** https://ericksalc.github.io/Valeton-GP150-Presets/
+**▶ Open the tool / Abrir la herramienta:** https://ericksalc.github.io/Valeton-GP150-Presets/
 
-[Español](#español) · [English](#english)
+[English](#english) · [Español](#español)
+
+---
+
+## English
+
+Unofficial tool to create `.prst` files from your browser. The interface is available in English and Spanish (**EN / ES** button).
+
+### Quick start
+1. Describe your tone and press **Build AI prompt**, or choose the models yourself.
+2. Load the AI's JSON with **Paste from clipboard**, check the values and press **Download preset (.prst)**.
+3. Back up your presets and import the file with Valeton Suite.
+
+### Features
+- AI prompt built from your request, optionally including SnapTones or the current preset.
+- JSON loading from the clipboard or the text box, with validation: if there is an error, nothing is loaded.
+- A button to copy the error and ask the AI to fix it.
+- Opening `.prst` files and JSON export as a backup.
+- Editing of models, parameters, footswitches, chain order and NAM Mode.
+- Estimated DSP counter.
+- English and Spanish interface, with light or dark theme.
+
+### Detailed guide
+**Option A: with an AI**
+1. Type the tone you want and press **Build AI prompt**.
+2. Paste the prompt into the AI and copy the JSON it returns.
+3. Press **Paste from clipboard**, or paste it into the box and press **Load JSON from box**.
+4. Check the values and press **Download preset (.prst)**.
+
+If you prefer a text file, use [PROMPT.en.txt](PROMPT.en.txt).
+
+**Option B: by hand**
+1. Enter name, BPM, volume and slot.
+2. Choose a model in each module you need. Leave the rest as **None**.
+3. Adjust the parameters and check that DSP stays at or below 100%.
+4. Press **Download preset (.prst)**.
+
+**Option C: edit an existing preset**
+1. Press **Open .prst**.
+2. Make your changes and download the file.
+
+### Import into the pedal
+1. Back up your presets.
+2. Connect the GP-150 and open Valeton Suite.
+3. Choose a free slot and import the `.prst` file.
+4. Compare the values and adjust by ear before using it live.
+
+### Limitations
+- The expression pedal and knob assignments of an opened preset are kept, but cannot be edited.
+- FS C (GP-180) and GP-180 compatibility have not been tested.
+- DSP is an estimate: it does not include SnapTone and some values are inferred.
+- The file format comes from community reverse engineering. Other firmware versions may behave differently.
+
+### Common problems
+| Problem | Solution |
+|---|---|
+| A parameter does not exist | That model has no such control. Remove it from the JSON. |
+| "model not found" | Write the name exactly as it appears in the list. In JSON, "None" is written `"Ninguno"`. |
+| DSP is over 100% | Set unused modules to **None**. Switched-off modules with a model still use DSP. |
+| Website changes do not show | Reload with Ctrl + F5. |
 
 ---
 
 ## Español
 
-Herramienta no oficial para crear archivos `.prst` desde el navegador.
+Herramienta no oficial para crear archivos `.prst` desde el navegador. La interfaz está en español e inglés (botón **EN / ES**).
 
-1. Elige los modelos, o genera un JSON con una IA usando [PROMPT.es.txt](https://github.com/ErickSalC/Valeton-GP150-Presets/blob/main/PROMPT.es.txt) e impórtalo.
-2. Revisa los valores y descarga el `.prst`.
-3. Respalda tus presets e impórtalo con Valeton Suite.
+### Inicio rápido
+1. Describe tu tono y pulsa **Armar prompt para IA**, o elige los modelos tú mismo.
+2. Carga el JSON de la IA con **Pegar desde portapapeles**, revisa los valores y pulsa **Descargar preset (.prst)**.
+3. Respalda tus presets e importa el archivo con Valeton Suite.
 
 ### Funciones
 - Prompt para IA armado con tu pedido, con la opción de incluir SnapTones o el preset actual.
@@ -31,6 +92,8 @@ Herramienta no oficial para crear archivos `.prst` desde el navegador.
 2. Pega el prompt en la IA y copia el JSON que te devuelva.
 3. Pulsa **Pegar desde portapapeles**, o pégalo en el cuadro y pulsa **Cargar JSON del cuadro**.
 4. Revisa los valores y pulsa **Descargar preset (.prst)**.
+
+Si prefieres un archivo de texto, usa [PROMPT.es.txt](PROMPT.es.txt).
 
 **Opción B: a mano**
 1. Escribe nombre, BPM, volumen y slot.
@@ -61,33 +124,6 @@ Herramienta no oficial para crear archivos `.prst` desde el navegador.
 | "No existe el modelo" | Escribe el nombre exactamente como aparece en la lista. |
 | El DSP pasa de 100% | Pon en **Ninguno** los módulos que no uses. Apagados también consumen. |
 | No veo los cambios de la web | Recarga con Ctrl + F5. |
-
----
-
-## English
-
-### What is it?
-An unofficial browser tool that builds `.prst` presets for the Valeton GP-150. The interface is available in Spanish and English (**EN / ES** button).
-
-### Features
-- AI prompt built from your request, optionally with SnapTones or the current preset.
-- Validated JSON import from the clipboard or the text box: nothing is loaded if there is an error.
-- One click to copy the error back to the AI.
-- Open existing `.prst` files and export JSON backups.
-- Edit models, parameters, footswitches, chain order and NAM Mode.
-- Estimated DSP counter.
-
-### Usage
-1. Describe your tone and press **Build AI prompt**, or pick the models by hand. You can also use [PROMPT.en.txt](PROMPT.en.txt).
-2. Paste the returned JSON with **Paste from clipboard** or **Load JSON from box**.
-3. Check the values and the DSP total, then press **Download preset (.prst)**.
-4. Back up your presets and import the file into a free slot with Valeton Suite.
-
-### Limitations
-- Expression pedal and knob assignments of opened files are kept but not editable.
-- FS C (GP-180) and GP-180 compatibility are untested.
-- DSP is an estimate: SnapTone is not included and some values are inferred.
-- The file format comes from community reverse engineering. Other firmware versions may behave differently.
 
 ---
 
