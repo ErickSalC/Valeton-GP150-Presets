@@ -17,24 +17,30 @@ Herramienta no oficial para crear archivos `.prst` desde el navegador.
 3. Respalda tus presets e impórtalo con Valeton Suite.
 
 ### Funciones
-- Selección de modelos y parámetros de cada módulo, con sus rangos.
-- Importación de JSON con validación: si hay un error, no se carga nada.
-- Exportación de JSON para guardar tus tonos como respaldo.
+- Prompt para IA armado con tu pedido, con la opción de incluir SnapTones o el preset actual.
+- Carga de JSON desde el portapapeles o desde el cuadro, con validación: si hay un error, no se carga nada.
+- Botón para copiar el error y pedirle la corrección a la IA.
+- Apertura de archivos `.prst` y exportación de JSON como respaldo.
+- Edición de modelos, parámetros, footswitches, orden de la cadena y NAM Mode.
 - Contador estimado de DSP.
-- Botón para copiar el catálogo y pasárselo a una IA.
+- Interfaz en español e inglés, con tema claro u oscuro.
 
 ### Guía detallada
-**Opción A: a mano**
+**Opción A: con ayuda de una IA**
+1. Escribe el tono que buscas y pulsa **Armar prompt para IA**.
+2. Pega el prompt en la IA y copia el JSON que te devuelva.
+3. Pulsa **Pegar desde portapapeles**, o pégalo en el cuadro y pulsa **Cargar JSON del cuadro**.
+4. Revisa los valores y pulsa **Descargar preset (.prst)**.
+
+**Opción B: a mano**
 1. Escribe nombre, BPM, volumen y slot.
 2. Elige un modelo en cada módulo que necesites. Deja el resto en **Ninguno**.
 3. Ajusta los parámetros y revisa que el DSP no pase de 100%.
 4. Pulsa **Descargar preset (.prst)**.
 
-**Opción B: con ayuda de una IA**
-1. Abre [PROMPT.es.txt](PROMPT.es.txt) y copia todo el texto.
-2. Reemplaza la línea `PEDIDO: [...]` con el tono que buscas.
-3. Pega el JSON recibido en la herramienta y pulsa **Validar y cargar**.
-4. Revisa los valores y descarga.
+**Opción C: editar un preset existente**
+1. Pulsa **Abrir .prst**.
+2. Haz los cambios y descarga el archivo.
 
 ### Importar en la pedalera
 1. Haz un respaldo de tus presets.
@@ -43,8 +49,8 @@ Herramienta no oficial para crear archivos `.prst` desde el navegador.
 4. Compara los valores y ajusta de oído antes de usarlo en vivo.
 
 ### Limitaciones
-- Al abrir un `.prst`, el pedal de expresión y las perillas se conservan, pero no se editan.
-- Se editan los footswitches A y B, el orden de la cadena y NAM Mode.
+- El pedal de expresión y las perillas de un preset abierto se conservan, pero no se editan.
+- FS C (GP-180) y la compatibilidad con la GP-180 no se han probado.
 - El DSP es una estimación: no incluye SnapTone y algunos valores son deducidos.
 - El formato del archivo se obtuvo por ingeniería inversa de la comunidad. Otro firmware podría comportarse distinto.
 
@@ -61,24 +67,25 @@ Herramienta no oficial para crear archivos `.prst` desde el navegador.
 ## English
 
 ### What is it?
-A browser tool that builds `.prst` presets for the Valeton GP-150. Pick the models by hand or paste an AI-generated JSON, then import the file with Valeton Suite. **The web interface is in Spanish.**
+An unofficial browser tool that builds `.prst` presets for the Valeton GP-150. The interface is available in Spanish and English (**EN / ES** button).
 
 ### Features
-- Models and parameters for every module, with their ranges.
-- Validated JSON import: nothing is loaded if there is an error.
-- JSON export to back up your tones.
+- AI prompt built from your request, optionally with SnapTones or the current preset.
+- Validated JSON import from the clipboard or the text box: nothing is loaded if there is an error.
+- One click to copy the error back to the AI.
+- Open existing `.prst` files and export JSON backups.
+- Edit models, parameters, footswitches, chain order and NAM Mode.
 - Estimated DSP counter.
-- Catalog copy button for AI assistants.
 
 ### Usage
-1. Choose your models and leave unused modules as **Ninguno** (None). Or copy [PROMPT.en.txt](PROMPT.en.txt) into an AI, add your request, paste the JSON and press **Validar y cargar** (Validate and load).
-2. Check the values and the DSP total.
-3. Press **Descargar preset (.prst)** (Download).
-4. Back up your presets, then import the file into a free slot with Valeton Suite.
+1. Describe your tone and press **Build AI prompt**, or pick the models by hand. You can also use [PROMPT.en.txt](PROMPT.en.txt).
+2. Paste the returned JSON with **Paste from clipboard** or **Load JSON from box**.
+3. Check the values and the DSP total, then press **Download preset (.prst)**.
+4. Back up your presets and import the file into a free slot with Valeton Suite.
 
 ### Limitations
-- Opened `.prst` files keep their expression pedal and knob assignments, which are not editable.
-- Footswitches A and B, chain order and NAM Mode are editable.
+- Expression pedal and knob assignments of opened files are kept but not editable.
+- FS C (GP-180) and GP-180 compatibility are untested.
 - DSP is an estimate: SnapTone is not included and some values are inferred.
 - The file format comes from community reverse engineering. Other firmware versions may behave differently.
 
