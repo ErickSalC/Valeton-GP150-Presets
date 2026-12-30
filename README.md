@@ -3,6 +3,15 @@
 Create `.prst` files in your browser, nothing to install.
 Crea archivos `.prst` desde el navegador, sin instalar nada.
 
+
+**▶ Abrir la herramienta:** https://ericksalc.github.io/Valeton-GP150-Presets/
+
+## 🎬 Video tutorial
+
+[![Tutorial Valeton GP-150](https://img.youtube.com/vi/57c7LfGURbM/hqdefault.jpg)](https://www.youtube.com/watch?v=57c7LfGURbM)
+
+Español · English
+
 **▶ Open the tool / Abrir la herramienta:** https://ericksalc.github.io/Valeton-GP150-Presets/
 
 [English](#english) · [Español](#español)
