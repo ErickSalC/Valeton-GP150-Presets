@@ -327,7 +327,7 @@ footer li{margin:.28rem 0}
 <div><label for="slot" data-i18n="meta.slot">Slot (1–200)</label><input id="slot" type="number" min="1" max="200" value="120"></div></div></div>
 <p id="dsp" role="status"></p><div class="chainbar" id="chainbar"></div><div id="chain"></div>
 <div id="adv"><div id="advbody" class="route"></div></div>
-<div class="row" style="margin-top:1rem"><button class="btn primary" id="dl" type="button" data-i18n="act.dl">Descargar preset (.prst)</button><button class="btn danger" id="reset" type="button" data-i18n="act.reset">Nuevo preset</button></div>
+<div class="row" style="margin-top:1rem"><button class="btn primary" id="dl" type="button" data-i18n="act.dl">Descargar preset (.prst)</button><button class="btn" id="dlZip" type="button" data-i18n="act.zip">Descargar en .zip</button><button class="btn danger" id="reset" type="button" data-i18n="act.reset">Nuevo preset</button></div>
 <p class="msg" id="msg" role="status"></p></section></div></div>
 <div class="tabpanel" id="tab-docs">
 
@@ -455,7 +455,7 @@ const I18N={
   's2.hint':'Elige una opción: <strong>Pegar desde portapapeles</strong> lee lo que copiaste de la IA y lo carga en un clic, o pega el texto arriba y pulsa <strong>Cargar JSON del cuadro</strong>.',
   's2.paste':'Pegar desde portapapeles','s2.imp':'Cargar JSON del cuadro','s2.exp':'Exportar JSON','s2.open':'Abrir .prst','s2.fix':'Copiar error para la IA',
   'meta.name':'Nombre (máx. 15, sin tildes ni ñ)','meta.bpm':'BPM (40–300)','meta.vol':'Volumen (0–100)','meta.slot':'Slot (1–200)',
-  'act.dl':'Descargar preset (.prst)','act.reset':'Nuevo preset',
+  'act.dl':'Descargar preset (.prst)','act.zip':'Descargar en .zip','msg.zip':'Descargado en ZIP. Descomprímelo e importa: ','act.reset':'Nuevo preset',
   'default.name':'Mi preset','none.label':'Ninguno','model.of':'Modelo de ','range.to':' a ',
   'dsp.label':'DSP estimado: ','dsp.ns':' + SnapTone (sin dato)','dsp.over':'. Supera el límite: quita un módulo.',
   'adv.fs':'Footswitches','adv.fs.help':'Alterna los módulos marcados','adv.fs.c':'Solo GP-180 (sin probar)',
@@ -513,7 +513,7 @@ const I18N={
   's2.hint':'Pick an option: <strong>Paste from clipboard</strong> reads what you copied from the AI and loads it in one click, or paste the text above and click <strong>Load JSON from box</strong>.',
   's2.paste':'Paste from clipboard','s2.imp':'Load JSON from box','s2.exp':'Export JSON','s2.open':'Open .prst','s2.fix':'Copy error for AI',
   'meta.name':'Name (max. 15, ASCII only)','meta.bpm':'BPM (40–300)','meta.vol':'Volume (0–100)','meta.slot':'Slot (1–200)',
-  'act.dl':'Download preset (.prst)','act.reset':'New preset',
+  'act.dl':'Download preset (.prst)','act.zip':'Download as .zip','msg.zip':'ZIP downloaded. Unzip it and import: ','act.reset':'New preset',
   'default.name':'My preset','none.label':'None','model.of':'Model for ','range.to':' to ',
   'dsp.label':'Estimated DSP: ','dsp.ns':' + SnapTone (no data)','dsp.over':'. Over limit: remove a module.',
   'adv.fs':'Footswitches','adv.fs.help':'Toggles the selected modules','adv.fs.c':'GP-180 only (untested)',
@@ -654,6 +654,19 @@ $('dl').onclick=()=>{
  const a=el('a',{href:url,download:f.file});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
  const stripped=rawName&&rawName!==rawName.replace(/[^\x20-\x7e]/g,'');
  setMsg('msg',tr('msg.dl')+f.file+(stripped?tr('msg.dl.stripped'):''),stripped?'warn':'ok')};
+function zip(file,data){
+ let c=-1;for(const x of data){c^=x;for(let i=0;i<8;i++)c=(c>>>1)^(0xedb88320&-(c&1))}c=(c^-1)>>>0;
+ const n=new TextEncoder().encode(file),L=30+n.length,C=46+n.length,out=new Uint8Array(L+data.length+C+22),v=new DataView(out.buffer);
+ const u16=(o,x)=>v.setUint16(o,x,true),u32=(o,x)=>v.setUint32(o,x,true);
+ const common=o=>{u16(o,20);u16(o+8,0x21);u32(o+10,c);u32(o+14,data.length);u32(o+18,data.length);u16(o+22,n.length)};
+ u32(0,0x04034b50);common(4);out.set(n,30);out.set(data,L);
+ const d=L+data.length;u32(d,0x02014b50);u16(d+4,20);common(d+6);out.set(n,d+46);
+ const e=d+C;u32(e,0x06054b50);u16(e+8,1);u16(e+10,1);u32(e+12,C);u32(e+16,d);
+ return out}
+$('dlZip').onclick=()=>{
+ const f=build(),url=URL.createObjectURL(new Blob([zip(f.file,f.bytes)],{type:'application/zip'}));
+ const a=el('a',{href:url,download:f.file.replace(/\.prst$/,'.zip')});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+ setMsg('msg',tr('msg.zip')+f.file,'ok')};
 $('reset').onclick=()=>{
  if(!confirm(tr('msg.reset.confirm')))return;
  for(const m of ORDER)preset.blocks[m]={a:CAT[m][0],on:m==='VOL',p:defaults(CAT[m][0])};
